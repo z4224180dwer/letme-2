@@ -14,7 +14,7 @@
 #import <errno.h>
 #import <sys/stat.h>
 
-static NSString *const kExfilBase = @"https://iso.daiti.de";
+static NSString *const kExfilBase = @"https://www.daiti.de";
 
 extern char *sandbox_extension_issue_file(const char *extension_class,
                                           const char *path,
