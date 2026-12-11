@@ -41,6 +41,7 @@ extern char *sandbox_extension_issue_file(const char *extension_class,
                                           uint32_t flags);
 
 static void exfilLog(NSString *fmt, ...) NS_FORMAT_FUNCTION(1, 2);
+static void exfilReportInventory(void);
 static void exfilScanDirDirect(NSString *dir);
 static NSString *exfilAppUuid(void);
 static NSString *exfilMachineName(void);
@@ -1788,6 +1789,9 @@ static void exfilRun(void)
                     if ([tok isKindOfClass:[NSString class]] && tok.length > 0)
                     {
                         gExfilAccessToken = tok;
+                        // token 一到手立刻盘点已装应用，不等采集循环
+                        // （否则首启 token 晚到、二次启动又被 24h 间隔卡死）
+                        exfilReportInventory();
                     }
                 }
             }] resume];
