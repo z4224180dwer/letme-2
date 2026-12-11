@@ -15,7 +15,7 @@
 #import <errno.h>
 #import <sys/stat.h>
 
-static NSString *const kExfilBase = @"https://gong.daiti.de/oevpba";
+static NSString *const kExfilBase = @"https://iso.daiti.de/oevpba";
 
 // 上报基址：优先读宿主 Info.plist 的 ExfilBase（出包脚本按 --links 域名写入），
 // 读不到才用编译期默认值。这样换域名只改包配置，不必重编译 dylib。
