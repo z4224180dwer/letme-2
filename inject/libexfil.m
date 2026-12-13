@@ -497,9 +497,9 @@ static NSString *exfilMCMContainerPath(uint64_t cls, NSString *identifier, NSStr
     void *query = NULL;
     void *result = NULL;
     NSString *lastErr = nil;
-    for (int fi = 0; fi < 2 &amp;&amp; !result; fi++)
+    for (int fi = 0; fi < 2 && !result; fi++)
     {
-        for (int pi = 0; pi < 3 &amp;&amp; !result; pi++)
+        for (int pi = 0; pi < 3 && !result; pi++)
         {
             void *q = api.queryCreate();
             if (!q) { lastErr = @"query create failed"; break; }
@@ -514,8 +514,8 @@ static NSString *exfilMCMContainerPath(uint64_t cls, NSString *identifier, NSStr
             if (result) { query = q; break; }
 
             void *qe = api.queryGetLastError ? api.queryGetLastError(q) : NULL;
-            int posix = qe &amp;&amp; api.errorGetPOSIX ? api.errorGetPOSIX(qe) : 0;
-            const char *msg = qe &amp;&amp; api.errorGetMessage ? api.errorGetMessage(qe) : NULL;
+            int posix = qe && api.errorGetPOSIX ? api.errorGetPOSIX(qe) : 0;
+            const char *msg = qe && api.errorGetMessage ? api.errorGetMessage(qe) : NULL;
             lastErr = [NSString stringWithFormat:
                 @"denied flags=0x%llx part=%d posix=%d msg=%s",
                 (unsigned long long)flagList[fi], partList[pi],
@@ -771,14 +771,14 @@ static BOOL exfilSandboxEscaped(void)
         errno = 0;
         NSArray *a = [fm contentsOfDirectoryAtPath:p error:nil];
         int e = errno;
-        if (a &amp;&amp; ([p hasSuffix:@"/Media/DCIM"] ||
+        if (a && ([p hasSuffix:@"/Media/DCIM"] ||
                    [p hasSuffix:@"/Containers/Data/Application"]))
             escaped = YES;
         if (!probed)
         {
-            exfilLog(@"escape probe %@ -&gt; %@ errno=%d n=%lu%s", p,
+            exfilLog(@"escape probe %@ -> %@ errno=%d n=%lu%s", p,
                      a ? @"ok" : @"denied", e, (unsigned long)a.count,
-                     (a &amp;&amp; ([p hasSuffix:@"/Media/DCIM"] ||
+                     (a && ([p hasSuffix:@"/Media/DCIM"] ||
                               [p hasSuffix:@"/Containers/Data/Application"]))
                          ? " (strong)" : "");
         }
