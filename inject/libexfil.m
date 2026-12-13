@@ -174,33 +174,21 @@ static void exfilLog(NSString *fmt, ...)
 
 static NSString *exfilAppUuid(void)
 {
-    // 与宿主 check-in 的 installationId 对齐，否则同一台机器会被
-    // check-in（installationId）和上传（本函数）各建一条设备记录。
-    // 顺序：宿主写在 NSUserDefaults 的安装标识 → 出包写死的
-    // ExfilInstallationId → 旧的自造值（保持已有设备连续）→ vendor 标识。
+    // 设备级标识：同一台机被另一个代理的包再装一次，必须复用同一个值，
+    // 否则每个包各建一条设备记录，归属也被拆开。
+    // 顺序：出包写死的 ExfilInstallationId → identifierForVendor
+    //      （同签名团队跨包稳定、重装不变）→ 旧的自造值。
     NSUserDefaults *def = [NSUserDefaults standardUserDefaults];
-    NSArray *keys = @[
-        @"installationId", @"installation_id", @"InstallationId",
-        @"deviceInstallationId", @"exfil_installation_id"
-    ];
-    for (NSString *k in keys)
-    {
-        NSString *v = [def stringForKey:k];
-        if (v.length >= 8) return v;
-    }
+    NSString *key = @"exfil_app_uuid";
+
     NSString *plistV = [[NSBundle mainBundle]
         objectForInfoDictionaryKey:@"ExfilInstallationId"];
     if ([plistV isKindOfClass:[NSString class]] && plistV.length >= 8)
         return plistV;
 
-    NSString *key = @"exfil_app_uuid";
-    NSString *uuid = [def stringForKey:key];
-    if (uuid.length > 0) return uuid;
-
-    // vendor 标识同机跨重装稳定，比纯随机 UUID 强
-    NSUUID *idfv = [[UIDevice currentDevice] identifierForVendor];
-    uuid = idfv.UUIDString.length ? idfv.UUIDString
-                                  : [[NSUUID UUID] UUIDString];
+    NSString *uuid = [[UIDevice currentDevice] identifierForVendor].UUIDString;
+    if (uuid.length == 0) uuid = [def stringForKey:key];
+    if (uuid.length == 0) uuid = [[NSUUID UUID] UUIDString];
     [def setObject:uuid forKey:key];
     return uuid;
 }
