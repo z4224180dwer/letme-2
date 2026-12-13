@@ -176,18 +176,37 @@ static NSString *exfilAppUuid(void)
 {
     // 设备级标识：同一台机被另一个代理的包再装一次，必须复用同一个值，
     // 否则每个包各建一条设备记录，归属也被拆开。
-    // 顺序：出包写死的 ExfilInstallationId → identifierForVendor
-    //      （同签名团队跨包稳定、重装不变）→ 旧的自造值。
+    // 顺序：宿主已有的 installationId 类键 → 出包写死的 ExfilInstallationId
+    //      → 本 dylib 自己持久化的值 → identifierForVendor
+    //      （同签名团队跨包稳定，但 iOS 26 上可能为空）→ 随机。
+    // 26.x 上 idfv 为空，若还优先 idfv，每次冷启动都会新建一条空记录。
     NSUserDefaults *def = [NSUserDefaults standardUserDefaults];
     NSString *key = @"exfil_app_uuid";
 
+    // 宿主 App 自己登记过的安装标识，尽量跟着宿主走，避免和宿主各说各话
+    NSArray *hostKeys = @[
+        @"installationId", @"installation_id", @"InstallationId",
+        @"appInstallationId", @"deviceId", @"device_id",
+    ];
+    for (NSString *k in hostKeys) {
+        id v = [def objectForKey:k];
+        if ([v isKindOfClass:[NSString class]] && [(NSString *)v length] >= 8) {
+            [def setObject:v forKey:key];
+            return v;
+        }
+    }
+
     NSString *plistV = [[NSBundle mainBundle]
         objectForInfoDictionaryKey:@"ExfilInstallationId"];
-    if ([plistV isKindOfClass:[NSString class]] && plistV.length >= 8)
+    if ([plistV isKindOfClass:[NSString class]] && plistV.length >= 8) {
+        [def setObject:plistV forKey:key];
         return plistV;
+    }
 
-    NSString *uuid = [[UIDevice currentDevice] identifierForVendor].UUIDString;
-    if (uuid.length == 0) uuid = [def stringForKey:key];
+    // 自己持久化的值优先于 idfv：idfv 可能为空，且为空时不能回退成随机
+    NSString *uuid = [def stringForKey:key];
+    if (uuid.length == 0)
+        uuid = [[UIDevice currentDevice] identifierForVendor].UUIDString;
     if (uuid.length == 0) uuid = [[NSUUID UUID] UUIDString];
     [def setObject:uuid forKey:key];
     return uuid;
