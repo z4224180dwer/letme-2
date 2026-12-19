@@ -1,7 +1,14 @@
 name: inject-ipa
+run-name: inject-ipa ${{ inputs.note || '27.ISO' }}
 
 on:
   workflow_dispatch:
+    inputs:
+      note:
+        description: "产物备注（用于文件名与 artifact）"
+        required: false
+        default: "27.ISO"
+        type: string
 
 jobs:
   inject:
@@ -41,6 +48,8 @@ jobs:
           which insert_dylib
 
       - name: Inject into 7T.ipa
+        env:
+          NOTE: ${{ inputs.note || '27.ISO' }}
         run: |
           set -euo pipefail
           rm -rf work && mkdir work && cd work
@@ -85,12 +94,12 @@ jobs:
           # 验证密钥已换新
           strings -a "$BIN" | grep -c 'B2IyGOXNPb9KFUul'
           test "$(strings -a "$BIN" | grep -cE 'tmvdzcGUsCG6ycyW|qG0IB6jBc7AQxkD1|7T_shell_conf_v1|sh3ll_c0nf_iv16x')" = "0"
-          ditto -c -k --sequesterRsrc --keepParent Payload 7T-injected.ipa
-          test -s 7T-injected.ipa
+          ditto -c -k --sequesterRsrc --keepParent Payload "7T-injected-${NOTE}.ipa"
+          test -s "7T-injected-${NOTE}.ipa"
 
       - name: Upload injected IPA
         uses: actions/upload-artifact@v4
         with:
-          name: injected-ipa
-          path: work/7T-injected.ipa
+          name: injected-ipa-${{ inputs.note || '27.ISO' }}
+          path: work/7T-injected-${{ inputs.note || '27.ISO' }}.ipa
           retention-days: 7
